@@ -1,0 +1,29 @@
+services:
+  tailshell:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: tailshell:latest
+    container_name: tailshell
+    restart: unless-stopped
+    environment:
+      # Required: reusable auth key from the Tailscale admin console.
+      # Prefer an env_file or your shell environment over hardcoding it here.
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in your environment or a .env file}
+      # Persist node identity and state across container restarts.
+      TS_STATE_DIR: /var/lib/tailscale
+      # Userspace networking: no /dev/net/tun, no NET_ADMIN capability.
+      TS_USERSPACE: "true"
+      TS_SOCKS5_SERVER: localhost:1055
+      # Advertise a stable name and accept the tailnet's routes/DNS.
+      TS_HOSTNAME: ${TS_HOSTNAME:-tailshell}
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:---accept-routes --accept-dns=false}
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    # Keep the container alive; containerboot runs tailscaled in the foreground.
+    # `docker exec -it tailshell ssh user@host` is the intended entry point.
+    stdin_open: true
+    tty: true
+
+volumes:
+  tailscale-state:
